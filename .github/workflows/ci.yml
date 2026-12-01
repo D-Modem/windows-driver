@@ -16,6 +16,10 @@ env:
   # D-Modem's branch the engine builds on
   DMODEM_REF: main
 
+# The jobs only read the repository.
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
