@@ -22,7 +22,7 @@ engine. Nobody has tried the driver on a real Windows yet.
 
 ```sh
 make test                              # the tests of the shared code
-make driver CLANG_DOS=/opt/clang-dos   # dmodem.sys
+make driver CLANG_RETRO=/opt/clang-retro # dmodem.sys
 make engine DMODEM=../D-Modem          # dmodem-svc.exe
 ```
 
