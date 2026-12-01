@@ -636,8 +636,16 @@ static NTSTATUS start_names(struct dm_modem *m)
 	append_ascii(&name, "\\Device\\" DMODEM_ENGINE_NAME);
 	append_number(&name, m->index);
 	st = IoCreateDevice(m->self->DriverObject, sizeof(struct dm_dev),
-			    &name, FILE_DEVICE_UNKNOWN, 0, TRUE, &m->engine);
+			    &name, FILE_DEVICE_UNKNOWN, FILE_DEVICE_SECURE_OPEN,
+			    TRUE, &m->engine);
 	if (!NT_SUCCESS(st)) {
+		m->engine = NULL;
+		return st;
+	}
+	/* only SYSTEM and Administrators open it (secure.c) */
+	st = dm_secure_device(m->engine, m->pdo);
+	if (!NT_SUCCESS(st)) {
+		IoDeleteDevice(m->engine);
 		m->engine = NULL;
 		return st;
 	}

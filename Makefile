@@ -53,8 +53,8 @@ test: $(OUT)/port_test $(OUT)/link_test $(OUT)/usb_test
 	ASAN_OPTIONS=detect_leaks=0 $(OUT)/link_test
 	ASAN_OPTIONS=detect_leaks=0 $(OUT)/usb_test
 
-$(OUT)/dmodem.sys: nt/dmodem.c nt/usb.c nt/*.h $(COMMON) common/*.h include/*.h | $(OUT)
-	$(CLANG_RETRO)/bin/clang $(DRV_CFLAGS) -o $@ nt/dmodem.c nt/usb.c $(COMMON) \
+$(OUT)/dmodem.sys: nt/dmodem.c nt/usb.c nt/secure.c nt/*.h $(COMMON) common/*.h include/*.h | $(OUT)
+	$(CLANG_RETRO)/bin/clang $(DRV_CFLAGS) -o $@ nt/dmodem.c nt/usb.c nt/secure.c $(COMMON) \
 		-Wl,--pdb=$(OUT)/dmodem.pdb -Wl,--Xlink=-pdbaltpath:%_PDB%
 
 driver: $(OUT)/dmodem.sys

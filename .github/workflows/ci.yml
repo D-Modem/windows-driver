@@ -29,7 +29,9 @@ jobs:
       - name: Tests (port core, engine channel)
         run: make test
 
-      - uses: clang-retro/dos-sdk/.github/actions/setup-toolchain@main
+      # (clang-retro/dos-sdk main on 30 November 2026: a fixed commit, not a
+      # branch that can change)
+      - uses: clang-retro/dos-sdk/.github/actions/setup-toolchain@73caa2d7bb4cf255188f0b4f952cdc3fdf4afa90
         id: clang-retro
 
       - name: dmodem.sys

@@ -8,6 +8,9 @@ Nobody has done these steps on a real machine yet.
 2. Select "Don't detect my modem", then Have Disk.
 3. Select `dmodem.inf`. Put `dmodem.sys` in the same folder.
 4. Start `dmodem-svc.exe`. It finds `\\.\DModemEngine0`.
+   Start it as an administrator. Only SYSTEM and the Administrators
+   group can open the engine device. Refer to "Who can open the devices"
+   in [design.md](design.md#who-can-open-the-devices).
 5. In HyperTerminal, dial a number on the new modem. You get `CONNECT`,
    a greeting, and an echo of what you type.
 
