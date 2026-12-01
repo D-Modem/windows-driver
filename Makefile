@@ -3,7 +3,7 @@
 #
 # make test       the shared code's tests, on this machine (cc)
 # make driver     dmodem.sys for Windows 2000 and XP (and 98 SE/ME), with
-#                 clang-retro (CLANG_DOS: its unpacked package)
+#                 clang-retro (CLANG_RETRO: its unpacked package)
 # make check      the driver's imports against 2000's kernel and 98 SE's
 #                 and ME's WDM
 # make inf        inf/dmodem.inf from D-Modem's INF (DMODEM: a D-Modem
@@ -14,7 +14,12 @@
 # make engine-test  the engine's loopback line on this machine (libdmodem
 #                 built for it with cmake)
 
-CLANG_DOS ?= /opt/clang-dos
+# (CLANG_DOS, the old name of CLANG_RETRO, also operates)
+CLANG_RETRO ?= $(or $(CLANG_DOS),/opt/clang-retro)
+# (share/clang-dos in older packages)
+CHECK_IMPORTS = $(firstword $(wildcard $(CLANG_RETRO)/share/clang-retro/check-imports.py \
+	$(CLANG_RETRO)/share/clang-dos/check-imports.py) \
+	$(CLANG_RETRO)/share/clang-retro/check-imports.py)
 DMODEM ?= ../D-Modem
 CC ?= cc
 PYTHON ?= python3
@@ -24,7 +29,7 @@ COMMON = common/dm_port.c common/dm_wire.c common/dm_link.c common/dm_usb.c
 HOST_CFLAGS = -std=c99 -O1 -g -Wall -Wextra -Werror -Wno-unused-function \
 	-Icommon -Iinclude -fsanitize=address,undefined -fno-sanitize-recover=all
 
-DRV_CFLAGS = --config=$(CLANG_DOS)/bin/nt4-ddk.cfg -march=i586 -O2 -g -gcodeview \
+DRV_CFLAGS = --config=$(CLANG_RETRO)/bin/nt4-ddk.cfg -march=i586 -O2 -g -gcodeview \
 	-std=gnu99 -Wall -Wextra -Werror -Wno-unused-parameter \
 	-Wno-missing-field-initializers -Icommon -Iinclude -DDM_KERNEL
 
@@ -49,15 +54,15 @@ test: $(OUT)/port_test $(OUT)/link_test $(OUT)/usb_test
 	ASAN_OPTIONS=detect_leaks=0 $(OUT)/usb_test
 
 $(OUT)/dmodem.sys: nt/dmodem.c nt/usb.c nt/*.h $(COMMON) common/*.h include/*.h | $(OUT)
-	$(CLANG_DOS)/bin/clang $(DRV_CFLAGS) -o $@ nt/dmodem.c nt/usb.c $(COMMON) \
+	$(CLANG_RETRO)/bin/clang $(DRV_CFLAGS) -o $@ nt/dmodem.c nt/usb.c $(COMMON) \
 		-Wl,--pdb=$(OUT)/dmodem.pdb -Wl,--Xlink=-pdbaltpath:%_PDB%
 
 driver: $(OUT)/dmodem.sys
 
 check: $(OUT)/dmodem.sys
-	$(PYTHON) $(CLANG_DOS)/share/clang-dos/check-imports.py --nt 2000 $<
-	$(PYTHON) $(CLANG_DOS)/share/clang-dos/check-imports.py --wdm 98se $<
-	$(PYTHON) $(CLANG_DOS)/share/clang-dos/check-imports.py --wdm me $<
+	$(PYTHON) $(CHECK_IMPORTS) --nt 2000 $<
+	$(PYTHON) $(CHECK_IMPORTS) --wdm 98se $<
+	$(PYTHON) $(CHECK_IMPORTS) --wdm me $<
 
 DMODEM_INF = $(DMODEM)/platforms/windows/winmodem/dmodem.inf
 
@@ -76,7 +81,7 @@ LIBDMODEM_OPTS = -G "$(CMAKE_GENERATOR)" -DCMAKE_BUILD_TYPE=Release -DDMODEM_DMO
 	-DDMODEM_FREESWITCH=OFF -DDMODEM_ARI=OFF
 ENGINE_SRC = engine/dmodem_svc.cpp engine/loopback.cpp common/dm_wire.c
 ENGINE_H = engine/*.h common/*.h include/*.h
-ENGINE_FLAGS = --config=$(CLANG_DOS)/bin/win32-picolibc.cfg -D_GNU_SOURCE \
+ENGINE_FLAGS = --config=$(CLANG_RETRO)/bin/win32-picolibc.cfg -D_GNU_SOURCE \
 	-O2 -Wall -Wextra -Werror -Iengine -Icommon -Iinclude \
 	-I$(DMODEM)/frontend/dmodemd
 
@@ -87,7 +92,8 @@ $(OUT)/w32/dmodemd/libdmodem.a: FORCE | $(OUT)
 	CFLAGS=-D_GNU_SOURCE CXXFLAGS=-D_GNU_SOURCE \
 	$(CMAKE) -S $(DMODEM) -B $(OUT)/w32 $(LIBDMODEM_OPTS) \
 		-DCMAKE_TOOLCHAIN_FILE=$(abspath $(DMODEM))/platforms/windows/clang-retro.cmake \
-		-DCLANG_DOS=$(CLANG_DOS) -DCLANG_RETRO_CONFIG=win32-picolibc \
+		-DCLANG_RETRO=$(CLANG_RETRO) -DCLANG_DOS=$(CLANG_RETRO) \
+		-DCLANG_RETRO_CONFIG=win32-picolibc \
 		>/dev/null
 	$(CMAKE) --build $(OUT)/w32 --target dmodem --parallel
 $(OUT)/host/dmodemd/libdmodem.a: FORCE | $(OUT)
@@ -96,16 +102,16 @@ $(OUT)/host/dmodemd/libdmodem.a: FORCE | $(OUT)
 FORCE:
 
 $(OUT)/dmodem-svc.exe: $(ENGINE_SRC) $(ENGINE_H) $(OUT)/w32/dmodemd/libdmodem.a
-	$(CLANG_DOS)/bin/clang $(ENGINE_FLAGS) -std=gnu99 -c common/dm_wire.c \
+	$(CLANG_RETRO)/bin/clang $(ENGINE_FLAGS) -std=gnu99 -c common/dm_wire.c \
 		-o $(OUT)/engine_wire.o
-	$(CLANG_DOS)/bin/clang++ $(ENGINE_FLAGS) -std=c++17 -o $@ \
+	$(CLANG_RETRO)/bin/clang++ $(ENGINE_FLAGS) -std=c++17 -o $@ \
 		engine/dmodem_svc.cpp engine/loopback.cpp $(OUT)/engine_wire.o \
 		$(OUT)/w32/dmodemd/libdmodem.a -lws2_32 -lwinmm \
 		-Wl,--strip-debug
 
 engine: $(OUT)/dmodem-svc.exe
-	$(PYTHON) $(CLANG_DOS)/share/clang-dos/check-imports.py $<
-	$(PYTHON) $(CLANG_DOS)/share/clang-dos/check-imports.py --nt 5.0 $<
+	$(PYTHON) $(CHECK_IMPORTS) $<
+	$(PYTHON) $(CHECK_IMPORTS) --nt 5.0 $<
 
 $(OUT)/loopback_test: tests/loopback_test.cpp engine/loopback.cpp engine/*.h \
 		$(OUT)/host/dmodemd/libdmodem.a

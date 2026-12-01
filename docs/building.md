@@ -6,8 +6,8 @@ One `dmodem.sys` operates on 2000, XP, 98 SE and ME.
 
 ```sh
 make test                              # the tests of the shared code (cc, ASan/UBSan)
-make driver CLANG_DOS=/opt/clang-dos   # dmodem.sys
-make check  CLANG_DOS=/opt/clang-dos   # the imports of dmodem.sys: 2000, 98 SE, ME
+make driver CLANG_RETRO=/opt/clang-retro # dmodem.sys
+make check  CLANG_RETRO=/opt/clang-retro # the imports of dmodem.sys: 2000, 98 SE, ME
 make inf DMODEM=../D-Modem             # the modem INF files, from the INF of D-Modem
 make inf-check DMODEM=../D-Modem       # make sure that these INF files agree with the INF of D-Modem
 make engine DMODEM=../D-Modem          # dmodem-svc.exe (CMake), and its imports: 98, 2000
