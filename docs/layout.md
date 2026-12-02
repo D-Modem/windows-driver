@@ -12,4 +12,5 @@
 | `inf/dmusb.inf` | The install of the USB pass-through, for 98 SE, ME, 2000 and XP |
 | `tools/make_inf.py` | Makes `dmodem.inf`, `dmwdm98.inf` and `dmmdm98.inf` from the INF of D-Modem |
 | `engine/` | `dmodem-svc.exe`, the engine: libdmodem behind the COM port of the driver. In phase 1, the line is a loopback. `ATD` with any number connects to an answering modem in the engine. The two modems do a real handshake, and the engine echoes what you type |
+| `CMakeLists.txt`, `Makefile`, `cmake/clang-retro.cmake` | The build. CMake builds all targets. The `Makefile` only calls CMake. The toolchain file is a copy of the toolchain file of D-Modem |
 | `tests/` | The tests of the port core (from `port_test.cpp` of D-Modem), of the channel, of the USB pass-through and of the loopback line |

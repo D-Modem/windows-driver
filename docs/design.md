@@ -218,7 +218,7 @@ checked this on 17 November 2026, after the commits `fada7ce`, `091caaf`,
   2000 fails on each call that only XP has. `tools/drvsign.py` signs the
   driver with a test key and makes the catalog. (2000 and 32-bit XP do
   not check signatures.)
-- **One .sys file for all four versions**: the `Makefile` builds
+- **One .sys file for all four versions**: the build (`CMakeLists.txt`) makes
   `dmodem.sys` with `nt4-ddk` and `-march=i586`. `nt4-ddk` uses the
   headers of 2000, but with subsystem version 4.00. The NTKERN of 98 SE
   and ME needs that version, and 2000 and XP load it. `nt4-ddk` targets
