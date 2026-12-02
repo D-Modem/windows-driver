@@ -1,126 +1,166 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 D-Modem Authors
 #
-# make test       the shared code's tests, on this machine (cc)
-# make driver     dmodem.sys for Windows 2000 and XP (and 98 SE/ME), with
-#                 clang-retro (CLANG_RETRO: its unpacked package)
-# make check      the driver's imports against 2000's kernel and 98 SE's
-#                 and ME's WDM
-# make inf        inf/dmodem.inf from D-Modem's INF (DMODEM: a D-Modem
-#                 checkout); make inf-check: is it up to date
-# make engine     dmodem-svc.exe, the engine (D-Modem's libdmodem, built
-#                 with clang-retro for 95/98/ME/NT 4.0 and later), its
-#                 imports checked for 98 and 2000
-# make engine-test  the engine's loopback line on this machine (libdmodem
-#                 built for it with cmake)
+# Springboard to CMake. CMake builds this project. This Makefile only calls
+# CMake, so that the usual make commands operate:
+#
+#   make                       configure (if necessary) and build all
+#   make <target>...           build only these CMake targets
+#   make install               build all, then install all
+#   make install <name>...     build all, then install only these install
+#                              components
+#   make test                  build all, then run the tests (ctest)
+#   make components            show the install components
+#   make targets               show the CMake targets
+#   make configure             run the CMake configure step again
+#   make clean                 remove what the build made (keep the cache)
+#   make distclean             remove the build directory
+#
+# Settings (on the command line or in the environment):
+#
+#   BUILD_DIR=build            the CMake build directory
+#   BUILD_TYPE=Release         CMAKE_BUILD_TYPE (default: the default of
+#                              the project)
+#   GENERATOR=Ninja            the CMake generator (default: Ninja if it is
+#                              installed, else Unix Makefiles). It applies
+#                              only to a new build directory.
+#   PREFIX=/usr/local          the install prefix
+#   DESTDIR=...                the staging root, for packaging
+#   CMAKE_ARGS="-DX=Y ..."     more arguments for the configure step
+#   JOBS=N                     the number of parallel build jobs
+#   CTEST_ARGS="-L quick"      more arguments for ctest (make test)
+#   TOOLCHAIN=file.cmake       CMAKE_TOOLCHAIN_FILE, for a cross build
+#
+# When a setting that the configure step uses changes, the next make
+# configures again.
 
-# (CLANG_DOS, the old name of CLANG_RETRO, also operates)
+# Settings of this project:
+#
+#   CLANG_RETRO=/opt/clang-retro  the clang-retro toolchain package, for the
+#                              driver and the engine (CLANG_DOS, its old name,
+#                              also operates)
+#   DMODEM=../D-Modem          a D-Modem checkout, for the engine and the INFs
+#
+# The targets of this project:
+#
+#   make test                  the tests of the shared code, on this machine
+#   make driver                dmodem.sys and dmodem.pdb, with clang-retro
+#   make check                 the imports of dmodem.sys: 2000, 98 SE, ME
+#   make inf                   inf/*.inf from the INF of D-Modem
+#   make inf-check             make sure that inf/*.inf agree with D-Modem
+#   make engine                dmodem-svc.exe and its imports: 98, 2000
+#   make engine-test           the loopback line of the engine, on this machine
 CLANG_RETRO ?= $(or $(CLANG_DOS),/opt/clang-retro)
-# (share/clang-dos in older packages)
-CHECK_IMPORTS = $(firstword $(wildcard $(CLANG_RETRO)/share/clang-retro/check-imports.py \
-	$(CLANG_RETRO)/share/clang-dos/check-imports.py) \
-	$(CLANG_RETRO)/share/clang-retro/check-imports.py)
 DMODEM ?= ../D-Modem
-CC ?= cc
-PYTHON ?= python3
-OUT ?= build
-
-COMMON = common/dm_port.c common/dm_wire.c common/dm_link.c common/dm_usb.c
-HOST_CFLAGS = -std=c99 -O1 -g -Wall -Wextra -Werror -Wno-unused-function \
-	-Icommon -Iinclude -fsanitize=address,undefined -fno-sanitize-recover=all
-
-DRV_CFLAGS = --config=$(CLANG_RETRO)/bin/nt4-ddk.cfg -march=i586 -O2 -g -gcodeview \
-	-std=gnu99 -Wall -Wextra -Werror -Wno-unused-parameter \
-	-Wno-missing-field-initializers -Icommon -Iinclude -DDM_KERNEL
-
-.PHONY: all test driver check inf inf-check engine engine-test clean
-
-all: test
-
-$(OUT):
-	mkdir -p $@
-
-$(OUT)/port_test: tests/port_test.c $(COMMON) common/*.h tests/test.h | $(OUT)
-	$(CC) $(HOST_CFLAGS) -o $@ tests/port_test.c $(COMMON)
-$(OUT)/link_test: tests/link_test.c $(COMMON) common/*.h tests/test.h | $(OUT)
-	$(CC) $(HOST_CFLAGS) -o $@ tests/link_test.c $(COMMON)
-
-$(OUT)/usb_test: tests/usb_test.c $(COMMON) common/*.h include/*.h tests/test.h | $(OUT)
-	$(CC) $(HOST_CFLAGS) -o $@ tests/usb_test.c $(COMMON)
-
-test: $(OUT)/port_test $(OUT)/link_test $(OUT)/usb_test
-	ASAN_OPTIONS=detect_leaks=0 $(OUT)/port_test
-	ASAN_OPTIONS=detect_leaks=0 $(OUT)/link_test
-	ASAN_OPTIONS=detect_leaks=0 $(OUT)/usb_test
-
-$(OUT)/dmodem.sys: nt/dmodem.c nt/usb.c nt/secure.c nt/*.h $(COMMON) common/*.h include/*.h | $(OUT)
-	$(CLANG_RETRO)/bin/clang $(DRV_CFLAGS) -o $@ nt/dmodem.c nt/usb.c nt/secure.c $(COMMON) \
-		-Wl,--pdb=$(OUT)/dmodem.pdb -Wl,--Xlink=-pdbaltpath:%_PDB%
-
-driver: $(OUT)/dmodem.sys
-
-check: $(OUT)/dmodem.sys
-	$(PYTHON) $(CHECK_IMPORTS) --nt 2000 $<
-	$(PYTHON) $(CHECK_IMPORTS) --wdm 98se $<
-	$(PYTHON) $(CHECK_IMPORTS) --wdm me $<
-
-DMODEM_INF = $(DMODEM)/platforms/windows/winmodem/dmodem.inf
-
-inf:
-	$(PYTHON) tools/make_inf.py $(DMODEM_INF) inf
-inf-check:
-	$(PYTHON) tools/make_inf.py $(DMODEM_INF) inf --check
-
-# ---- the engine
+PROJECT_CMAKE_ARGS = -DCLANG_RETRO=$(abspath $(CLANG_RETRO)) -DDMODEM=$(abspath $(DMODEM))
 
 CMAKE ?= cmake
-# (Ninja where it is installed, else make: CI needs no package for it)
-CMAKE_GENERATOR ?= $(if $(shell command -v ninja),Ninja,Unix Makefiles)
-LIBDMODEM_OPTS = -G "$(CMAKE_GENERATOR)" -DCMAKE_BUILD_TYPE=Release -DDMODEM_DMODEMD=OFF \
-	-DDMODEM_TESTS=OFF -DDMODEM_USB=OFF -DDMODEM_ASTERISK=OFF \
-	-DDMODEM_FREESWITCH=OFF -DDMODEM_ARI=OFF
-ENGINE_SRC = engine/dmodem_svc.cpp engine/loopback.cpp common/dm_wire.c
-ENGINE_H = engine/*.h common/*.h include/*.h
-ENGINE_FLAGS = --config=$(CLANG_RETRO)/bin/win32-picolibc.cfg -D_GNU_SOURCE \
-	-O2 -Wall -Wextra -Werror -Iengine -Icommon -Iinclude \
-	-I$(DMODEM)/frontend/dmodemd
+CTEST ?= ctest
+BUILD_DIR ?= build
+BUILD_TYPE ?=
+GENERATOR ?= $(if $(shell command -v ninja 2>/dev/null),Ninja,Unix Makefiles)
+PREFIX ?= /usr/local
+JOBS ?=
+TOOLCHAIN ?=
+CMAKE_ARGS ?=
+CTEST_ARGS ?=
 
-# libdmodem for Windows (clang-retro: D-Modem's toolchain file with the
-# win32-picolibc config, for 95/98/ME/NT 4.0 and later; _GNU_SOURCE for
-# picolibc's CLOCK_MONOTONIC) and for this machine
-$(OUT)/w32/dmodemd/libdmodem.a: FORCE | $(OUT)
-	CFLAGS=-D_GNU_SOURCE CXXFLAGS=-D_GNU_SOURCE \
-	$(CMAKE) -S $(DMODEM) -B $(OUT)/w32 $(LIBDMODEM_OPTS) \
-		-DCMAKE_TOOLCHAIN_FILE=$(abspath $(DMODEM))/platforms/windows/clang-retro.cmake \
-		-DCLANG_RETRO=$(CLANG_RETRO) -DCLANG_DOS=$(CLANG_RETRO) \
-		-DCLANG_RETRO_CONFIG=win32-picolibc \
-		>/dev/null
-	$(CMAKE) --build $(OUT)/w32 --target dmodem --parallel
-$(OUT)/host/dmodemd/libdmodem.a: FORCE | $(OUT)
-	$(CMAKE) -S $(DMODEM) -B $(OUT)/host $(LIBDMODEM_OPTS) >/dev/null
-	$(CMAKE) --build $(OUT)/host --target dmodem --parallel
-FORCE:
+# The configure arguments. A change to them starts a new configure step.
+CONFIGURE_ARGS = $(if $(BUILD_TYPE),-DCMAKE_BUILD_TYPE=$(BUILD_TYPE)) \
+	-DCMAKE_INSTALL_PREFIX=$(PREFIX) \
+	$(if $(TOOLCHAIN),-DCMAKE_TOOLCHAIN_FILE=$(abspath $(TOOLCHAIN))) \
+	$(PROJECT_CMAKE_ARGS) $(CMAKE_ARGS)
 
-$(OUT)/dmodem-svc.exe: $(ENGINE_SRC) $(ENGINE_H) $(OUT)/w32/dmodemd/libdmodem.a
-	$(CLANG_RETRO)/bin/clang $(ENGINE_FLAGS) -std=gnu99 -c common/dm_wire.c \
-		-o $(OUT)/engine_wire.o
-	$(CLANG_RETRO)/bin/clang++ $(ENGINE_FLAGS) -std=c++17 -o $@ \
-		engine/dmodem_svc.cpp engine/loopback.cpp $(OUT)/engine_wire.o \
-		$(OUT)/w32/dmodemd/libdmodem.a -lws2_32 -lwinmm \
-		-Wl,--strip-debug
+PARALLEL = --parallel $(JOBS)
+STAMP = $(BUILD_DIR)/.springboard-args
 
-engine: $(OUT)/dmodem-svc.exe
-	$(PYTHON) $(CHECK_IMPORTS) $<
-	$(PYTHON) $(CHECK_IMPORTS) --nt 5.0 $<
+# The goals that this Makefile operates itself. All other goals are CMake
+# targets, or install components after "install".
+OWN_GOALS = all install test components targets configure clean distclean \
+	reconfigure-if-needed
+NAMES = $(filter-out $(OWN_GOALS),$(MAKECMDGOALS))
+INSTALL_GOAL = $(filter install,$(MAKECMDGOALS))
 
-$(OUT)/loopback_test: tests/loopback_test.cpp engine/loopback.cpp engine/*.h \
-		$(OUT)/host/dmodemd/libdmodem.a
-	$(CXX) -std=c++17 -O1 -g -Wall -Wextra -Werror -Iengine -Itests \
-		-I$(DMODEM)/frontend/dmodemd -o $@ tests/loopback_test.cpp \
-		engine/loopback.cpp $(OUT)/host/dmodemd/libdmodem.a -lpthread -lm
+# Make must not use its built-in rules, must not run goals in parallel, and
+# must not look for files with the same names as the goals (for example, a
+# directory with the same name as a CMake target).
+MAKEFLAGS += --no-builtin-rules
+.SUFFIXES:
+.NOTPARALLEL:
+.PHONY: $(OWN_GOALS) $(NAMES)
 
-engine-test: $(OUT)/loopback_test
-	$(OUT)/loopback_test
+# Build all targets, or only the targets on the command line.
+all: reconfigure-if-needed
+	$(CMAKE) --build $(BUILD_DIR) $(PARALLEL)
 
+# Configure the build directory when it has no cache, or when the configure
+# arguments changed since the last configure step.
+reconfigure-if-needed:
+	@args='$(strip $(CONFIGURE_ARGS))'; \
+	if [ ! -f $(BUILD_DIR)/CMakeCache.txt ]; then \
+		echo '$(CMAKE) -S . -B $(BUILD_DIR) -G "$(GENERATOR)" '"$$args"; \
+		$(CMAKE) -S . -B $(BUILD_DIR) -G "$(GENERATOR)" $(CONFIGURE_ARGS) \
+			&& printf '%s\n' "$$args" > $(STAMP); \
+	elif [ "$$(cat $(STAMP) 2>/dev/null)" != "$$args" ]; then \
+		echo '$(CMAKE) -S . -B $(BUILD_DIR) '"$$args"; \
+		$(CMAKE) -S . -B $(BUILD_DIR) $(CONFIGURE_ARGS) \
+			&& printf '%s\n' "$$args" > $(STAMP); \
+	fi
+
+# Run the configure step again, also when no argument changed.
+configure:
+	rm -f $(STAMP)
+	@$(MAKE) --no-print-directory reconfigure-if-needed
+
+# Build all, then install all components, or only the components on the
+# command line. Stop if a name is not an install component.
+install: all
+	@for c in $(NAMES); do \
+		grep -qs -- "STREQUAL \"$$c\"" $$(find $(BUILD_DIR) -name cmake_install.cmake) || { \
+			echo "make install: \"$$c\" is not an install component."; \
+			echo "Components: $$($(MAKE) -s --no-print-directory components | tr '\n' ' ')"; \
+			exit 1; }; \
+	done
+ifeq ($(NAMES),)
+	$(CMAKE) --install $(BUILD_DIR)
+else
+	@set -e; for c in $(NAMES); do \
+		echo "$(CMAKE) --install $(BUILD_DIR) --component $$c"; \
+		$(CMAKE) --install $(BUILD_DIR) --component $$c; \
+	done
+endif
+
+# Build all, then run the tests.
+test: all
+	$(CTEST) --test-dir $(BUILD_DIR) --output-on-failure $(if $(JOBS),-j$(JOBS)) $(CTEST_ARGS)
+
+# Show the names of the install components.
+components: reconfigure-if-needed
+	@find $(BUILD_DIR) -name cmake_install.cmake -exec \
+		sed -n 's/.*CMAKE_INSTALL_COMPONENT STREQUAL "\([^"]*\)".*/\1/p' {} + \
+		| sort -u
+
+# Show the CMake targets.
+targets: reconfigure-if-needed
+	@$(CMAKE) --build $(BUILD_DIR) --target help
+
+# Remove the build products. Keep the CMake cache.
 clean:
-	rm -rf $(OUT)
+	@if [ -f $(BUILD_DIR)/CMakeCache.txt ]; then \
+		$(CMAKE) --build $(BUILD_DIR) --target clean; fi
+
+# Remove the build directory.
+distclean:
+	rm -rf $(BUILD_DIR)
+
+# Build one CMake target. After "install", a name is an install component:
+# the install rule operates it, so this rule does nothing.
+$(NAMES): reconfigure-if-needed
+ifeq ($(INSTALL_GOAL),)
+	$(CMAKE) --build $(BUILD_DIR) $(PARALLEL) --target $@
+else
+	@:
+endif
+
+# Make must not try to make this file again.
+Makefile: ;
