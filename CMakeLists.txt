@@ -78,6 +78,9 @@ if (NOT WD_PART STREQUAL "host")
 endif ()
 
 # ---- the build on this machine
+if (POLICY CMP0225)
+    cmake_policy(SET CMP0225 NEW)
+endif ()
 include(ExternalProject)
 find_package(Python3 COMPONENTS Interpreter REQUIRED)
 
@@ -134,7 +137,7 @@ ExternalProject_Add(driver
         -DCMAKE_TOOLCHAIN_FILE=${RETRO_TOOLCHAIN}
         -DCLANG_RETRO=${CLANG_RETRO} -DCLANG_RETRO_CONFIG=nt4-ddk
         -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY
-        -DCMAKE_C_STANDARD_LIBRARIES= -DCMAKE_CXX_STANDARD_LIBRARIES=
+        -DCMAKE_C_STANDARD_LIBRARIES=
     BUILD_BYPRODUCTS ${CMAKE_BINARY_DIR}/dmodem.sys ${CMAKE_BINARY_DIR}/dmodem.pdb
     INSTALL_COMMAND ""
     BUILD_ALWAYS ON
@@ -180,11 +183,15 @@ ExternalProject_Add(libdmodem-host
 ExternalProject_Add(libdmodem-w32
     SOURCE_DIR ${DMODEM}
     BINARY_DIR ${CMAKE_BINARY_DIR}/w32
-    CMAKE_ARGS ${LIBDMODEM_ARGS}
+    # (CFLAGS in the environment, not CMAKE_C_FLAGS: the toolchain file
+    # sets the initial flags, and CMAKE_C_FLAGS would replace them;
+    # _GNU_SOURCE for CLOCK_MONOTONIC of picolibc)
+    CONFIGURE_COMMAND ${CMAKE_COMMAND} -E env CFLAGS=-D_GNU_SOURCE CXXFLAGS=-D_GNU_SOURCE
+        ${CMAKE_COMMAND} -G ${CMAKE_GENERATOR} -S <SOURCE_DIR> -B <BINARY_DIR>
+        ${LIBDMODEM_ARGS}
         -DCMAKE_TOOLCHAIN_FILE=${DMODEM}/platforms/windows/clang-retro.cmake
         -DCLANG_RETRO=${CLANG_RETRO} -DCLANG_DOS=${CLANG_RETRO}
         -DCLANG_RETRO_CONFIG=win32-picolibc
-        -DCMAKE_C_FLAGS=-D_GNU_SOURCE -DCMAKE_CXX_FLAGS=-D_GNU_SOURCE
     BUILD_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --target dmodem --parallel
     BUILD_BYPRODUCTS ${CMAKE_BINARY_DIR}/w32/dmodemd/libdmodem.a
     INSTALL_COMMAND ""
