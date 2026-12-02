@@ -1082,8 +1082,12 @@ NTSTATUS dm_usb_dispatch(PDEVICE_OBJECT dev, PIRP irp)
 	return st;
 }
 
-/* the value DModemUsb of the devnode's driver key (0 if none) */
-static ULONG driver_key_flag(PDEVICE_OBJECT pdo)
+/*
+ * dm_driver_key_flag - read the value name of the driver key of pdo.
+ * Returns its first octet (the low octet of a DWORD), or 0 if the key
+ * or the value is not there.
+ */
+ULONG dm_driver_key_flag(PDEVICE_OBJECT pdo, const WCHAR *name)
 {
 	HANDLE key;
 	UNICODE_STRING v;
@@ -1096,7 +1100,7 @@ static ULONG driver_key_flag(PDEVICE_OBJECT pdo)
 	if (!NT_SUCCESS(IoOpenDeviceRegistryKey(pdo, PLUGPLAY_REGKEY_DRIVER,
 						KEY_READ, &key)))
 		return 0;
-	RtlInitUnicodeString(&v, L"DModemUsb");
+	RtlInitUnicodeString(&v, name);
 	if (NT_SUCCESS(ZwQueryValueKey(key, &v, KeyValuePartialInformation,
 				       &r.i, sizeof(r), &len)) &&
 	    r.i.DataLength >= 1)
@@ -1114,7 +1118,7 @@ BOOLEAN dm_usb_wanted(PDEVICE_OBJECT pdo)
 	    len == 4 * sizeof(WCHAR) && (name[0] | 0x20) == 'u' &&
 	    (name[1] | 0x20) == 's' && (name[2] | 0x20) == 'b' && !name[3])
 		return TRUE;
-	return driver_key_flag(pdo) != 0;
+	return dm_driver_key_flag(pdo, L"DModemUsb") != 0;
 }
 
 NTSTATUS dm_usb_add(PDRIVER_OBJECT drv, PDEVICE_OBJECT pdo)
@@ -1135,6 +1139,13 @@ NTSTATUS dm_usb_add(PDRIVER_OBJECT drv, PDEVICE_OBJECT pdo)
 			    FILE_DEVICE_UNKNOWN, FILE_DEVICE_SECURE_OPEN,
 			    FALSE, &dev);
 	if (!NT_SUCCESS(st)) {
+		slot_give(index);
+		return st;
+	}
+	/* only SYSTEM and Administrators open it (secure.c) */
+	st = dm_secure_device(dev, pdo);
+	if (!NT_SUCCESS(st)) {
+		IoDeleteDevice(dev);
 		slot_give(index);
 		return st;
 	}

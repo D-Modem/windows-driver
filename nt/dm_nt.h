@@ -45,4 +45,14 @@ NTSTATUS dm_usb_add(PDRIVER_OBJECT drv, PDEVICE_OBJECT pdo);
 /* every request to it */
 NTSTATUS dm_usb_dispatch(PDEVICE_OBJECT dev, PIRP irp);
 
+/* usb.c: the first octet of the value name of pdo's driver key (0 if
+   the key or the value is not there) */
+ULONG dm_driver_key_flag(PDEVICE_OBJECT pdo, const WCHAR *name);
+
+/* secure.c: on Windows 2000 and XP, set the access list of dev (its
+   DO_DEVICE_INITIALIZING still set) to SYSTEM and Administrators only,
+   unless pdo's driver key has OpenToAllUsers = 1.  Nothing on 98 SE and
+   ME.  An error: the device must not be used. */
+NTSTATUS dm_secure_device(PDEVICE_OBJECT dev, PDEVICE_OBJECT pdo);
+
 #endif

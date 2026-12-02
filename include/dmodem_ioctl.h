@@ -47,21 +47,27 @@
 #define DMODEM_IOCTL_H
 
 /* CTL_CODE(FILE_DEVICE_UNKNOWN, fn, METHOD_BUFFERED, FILE_ANY_ACCESS),
-   with D-Modem's functions from 0x800 */
+   with D-Modem's functions from 0x800: the USB device's codes
+   (dmodem_usb.h) */
 #define DMODEM_IOCTL(fn) (0x00220000u | ((unsigned)(fn) << 2))
-#define IOCTL_DMODEM_INFO           DMODEM_IOCTL(0x800)
-#define IOCTL_DMODEM_WIRE_READ      DMODEM_IOCTL(0x801)
-#define IOCTL_DMODEM_WIRE_WRITE     DMODEM_IOCTL(0x802)
-#define IOCTL_DMODEM_SAMPLES_READ   DMODEM_IOCTL(0x810)
-#define IOCTL_DMODEM_SAMPLES_WRITE  DMODEM_IOCTL(0x811)
-#define IOCTL_DMODEM_HW_CTL         DMODEM_IOCTL(0x820)
+/* CTL_CODE(FILE_DEVICE_UNKNOWN, fn, METHOD_BUFFERED,
+   FILE_READ_ACCESS | FILE_WRITE_ACCESS): the engine's codes.  The I/O
+   manager sends them only on a handle opened for reading and writing
+   (version 1 had FILE_ANY_ACCESS, as DMODEM_IOCTL) */
+#define DMODEM_ENGINE_IOCTL(fn) (0x0022C000u | ((unsigned)(fn) << 2))
+#define IOCTL_DMODEM_INFO           DMODEM_ENGINE_IOCTL(0x800)
+#define IOCTL_DMODEM_WIRE_READ      DMODEM_ENGINE_IOCTL(0x801)
+#define IOCTL_DMODEM_WIRE_WRITE     DMODEM_ENGINE_IOCTL(0x802)
+#define IOCTL_DMODEM_SAMPLES_READ   DMODEM_ENGINE_IOCTL(0x810)
+#define IOCTL_DMODEM_SAMPLES_WRITE  DMODEM_ENGINE_IOCTL(0x811)
+#define IOCTL_DMODEM_HW_CTL         DMODEM_ENGINE_IOCTL(0x820)
 
 /* the engine's device: L"\\Device\\DModemEngine" and
    L"\\DosDevices\\DModemEngine", then the modem's number */
 #define DMODEM_ENGINE_NAME "DModemEngine"
 
 /* this header's version (struct dmodem_info's) */
-#define DMODEM_IOCTL_VERSION 1u
+#define DMODEM_IOCTL_VERSION 2u
 
 /* the hardware behind a modem */
 #define DMODEM_HW_NONE        0u  /* none: a virtual modem (SIP only) */

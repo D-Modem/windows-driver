@@ -382,6 +382,41 @@ engine reads it from the copy of the vendor driver of the user, as
 dmodemd does now. The installer asks for the folder or the CD of the
 vendor driver.
 
+## Who can open the devices
+
+On Windows 2000 and XP, only SYSTEM and the Administrators group can
+open `\\.\DModemEngine<n>` and `\\.\DModemUsb<n>`. The process that
+has the engine device sees all the data that programs write to the COM
+port of the modem. The process that has the USB device controls the
+modem. Thus the driver does not let all users open them.
+
+- `nt/secure.c` sets the access list of each device when the driver
+  makes it, before the device has a symbolic link. In SDDL, the list is
+  `D:P(A;;FA;;;SY)(A;;FA;;;BA)`.
+- Both devices have `FILE_DEVICE_SECURE_OPEN`. Thus the list also
+  applies to names under the device.
+- The IOCTLs of the engine (`include/dmodem_ioctl.h`, version 2) need a
+  handle with read and write access. The IOCTLs of the USB device
+  (`include/dmodem_usb.h`) do not change, because D-Modem has a copy of
+  that file.
+- The driver must load on 98 SE and ME. Thus it cannot import the
+  functions that set an access list: only 2000 and XP have them. On
+  2000 and XP (WDM 1.10 and later), `secure.c` finds them in the export
+  table of the kernel. If it cannot find them, or it cannot set the list,
+  the driver does not make the device.
+- 98 SE and ME have no access lists. On them, all users can open the
+  devices, as before.
+
+The engine role: run `dmodem-svc.exe` and `dmodemd.exe` as an
+administrator, or as a service that runs as LocalSystem. The service of
+the engine (refer to [Phases](#phases)) will run as LocalSystem.
+
+To let all users open the devices of one modem again (the behaviour of
+0.2.0 and before), set the DWORD value `OpenToAllUsers` to 1 in the
+driver key of its devnode (`HKLM\SYSTEM\CurrentControlSet\Control\Class\<class GUID>\<nnnn>`),
+then restart the device. Do this only on a computer that one person
+uses.
+
 ## Phases
 
 0. **The engine first, on 2000/XP with com0com** (com0com supports 2000
