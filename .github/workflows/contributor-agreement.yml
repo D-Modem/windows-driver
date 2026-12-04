@@ -7,13 +7,17 @@
 # those who can push here can put them there, and the owner takes them in
 # by merging (a fork's commits with that email are still checked).
 #
-# pull_request_target, so that the check is the base branch's copy and a
-# pull request can't change it.  It reads the commits through the API and
-# never checks out or runs the pull request's code.
+# The trigger is pull_request.  Since 2026-12-02, GitHub blocks
+# pull_request_target on public repositories by default, and the runs do
+# not start.  This check does not need secrets or write access, so
+# pull_request is sufficient.  The check reads the commits through the API.
+# It does not check out or run the code of the pull request.  A pull
+# request from a fork runs its own copy of this file.  Thus, examine
+# changes to this file in a pull request from a fork before you merge it.
 name: Contributor agreement
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
 
 permissions:
