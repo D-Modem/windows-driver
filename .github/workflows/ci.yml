@@ -24,7 +24,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Tests (port core, engine channel)
         run: make test
@@ -40,7 +40,7 @@ jobs:
       - name: Imports (2000, 98 SE, ME)
         run: make check CLANG_RETRO="$CLANG_RETRO"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           repository: D-Modem/D-Modem
           ref: ${{ env.DMODEM_REF }}
@@ -55,7 +55,7 @@ jobs:
       - name: dmodem-svc.exe, its imports (98, 2000)
         run: make engine DMODEM=D-Modem CLANG_RETRO="$CLANG_RETRO"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dmodem-driver
           path: |
