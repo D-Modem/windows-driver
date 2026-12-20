@@ -24,7 +24,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Tests (port core, engine channel)
         run: make test
@@ -40,7 +40,7 @@ jobs:
       - name: Imports (2000, 98 SE, ME)
         run: make check CLANG_RETRO="$CLANG_RETRO"
 
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           repository: D-Modem/D-Modem
           ref: ${{ env.DMODEM_REF }}
