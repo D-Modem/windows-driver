@@ -192,7 +192,7 @@ system of an old DDK.
   2000 does not have (`make check` for the driver, `make engine` for the
   engine).
 - It runs on Linux hosts (`packaging/get-toolchain.sh`). Its GitHub
-  action (`clang-retro/dos-sdk/.github/actions/setup-toolchain`) installs
+  action (`clang-retro/toolchain/.github/actions/setup-toolchain`) installs
   it for CI.
 - Its licence is the same as the licence of D-Modem (AGPL-3.0-only).
 

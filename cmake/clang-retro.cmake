@@ -2,16 +2,16 @@
 # Copyright (C) 2026 D-Modem Authors
 # clang-retro.cmake: (from D-Modem's platforms/windows/clang-retro.cmake)
 # a toolchain file for Windows with clang-retro's
-# toolchain (the clang-retro package of github.com/clang-retro/dos-sdk),
+# toolchain (the clang-retro package of github.com/clang-retro/toolchain),
 # from Linux or Windows:
 #
-#   packaging/get-toolchain.sh /opt/clang-retro    (in a dos-sdk checkout)
+#   packaging/get-toolchain.sh /opt/clang-retro    (in a toolchain checkout)
 #   cmake -B build-win -G Ninja \
 #       -DCMAKE_TOOLCHAIN_FILE=platforms/windows/clang-retro.cmake \
 #       -DCLANG_RETRO_CONFIG=win98
 #
 # CLANG_RETRO (a CMake or environment variable) is the unpacked package
-# (default /opt/clang-retro); CI gets it with dos-sdk's setup-toolchain
+# (default /opt/clang-retro); CI gets it with toolchain's setup-toolchain
 # action.  CLANG_RETRO_CONFIG is the target: the name of one of the
 # package's bin/<name>.cfg files, which give the triple, the sysroot
 # (mingw-w64's headers, msvcrt.dll, libc++) and lld:
