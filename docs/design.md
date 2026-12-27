@@ -328,7 +328,7 @@ pass-through) is not made by the script.
   PCs for AC'97 and HDA. 86Box for the installation on 9x.
 - **CPU budget**: early, measure the V.34 and V.92 of libdmodem at the
   9600 Hz rate on a CPU of the Pentium II or III class. The drivers of
-  the vendors needed approximately a Pentium at 233 to 300 MHz. If the
+  the vendors needed about a Pentium at 233 to 300 MHz. If the
   floating-point pumps of D-Modem are much slower, this sets the minimum
   machine. Then some pumps can change to fixed point.
 

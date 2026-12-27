@@ -1,0 +1,12 @@
+INHERIT: .site/mkdocs-base.yml
+# The windows-driver site, https://d-modem.github.io/windows-driver/: the README and docs/ with
+# the shared theme and workflow of brand (docs/sites.md of brand). The site is
+# built from a copy of docs/ (.site/docs), with the README as the home page.
+site_name: D-Modem windows-driver
+site_description: "A softmodem driver for Windows 95 to XP that gives a usual COM port"
+site_url: https://d-modem.github.io/windows-driver/
+repo_url: https://github.com/D-Modem/windows-driver
+repo_name: D-Modem/windows-driver
+docs_dir: .site/docs
+extra:
+  repo: windows-driver
